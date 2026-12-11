@@ -1,131 +1,154 @@
-const SUPABASE_URL = "YOUR_SUPABASE_PROJECT_URL";
-const SUPABASE_ANON_KEY = "YOUR_SUPABASE_ANON_KEY";
+const SUPABASE_URL = "PASTE_YOUR_SUPABASE_PROJECT_URL";
+const SUPABASE_ANON_KEY = "PASTE_YOUR_SUPABASE_ANON_KEY";
 
 const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-// Pre-select Lost or Found when arriving from Home buttons (?type=lost or ?type=found)
+// Escape user input so nobody can inject broken HTML
+const esc = (text) =>
+  String(text || "").replace(/[&<>"']/g, (c) => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  }[c]));
+
+/* ---------- 1. Pre-select Lost/Found on report.html ---------- */
 const typeSelect = document.getElementById("report-type");
 if (typeSelect) {
-    const typeParam = new URLSearchParams(window.location.search).get("type");
-    if (typeParam === "lost" || typeParam === "found") {
-        typeSelect.value = typeParam;
-    }
+  const typeParam = new URLSearchParams(window.location.search).get("type");
+  if (typeParam === "lost" || typeParam === "found") {
+    typeSelect.value = typeParam;
+  }
 }
 
-// Handle Report Submission
+/* ---------- 2. Submit Report to Supabase (report.html) ---------- */
 const reportForm = document.getElementById("report-form");
 if (reportForm) {
-    reportForm.addEventListener("submit", async function (e) {
-        e.preventDefault();
+  reportForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
 
-        const payload = {
-            type: document.getElementById("report-type").value,
-            name: document.getElementById("item-name").value.trim(),
-            category: document.getElementById("item-category").value,
-            location: document.getElementById("item-location").value,
-            description: document.getElementById("item-desc").value.trim()
-        };
+    const newItem = {
+      type: document.getElementById("report-type").value,
+      name: document.getElementById("item-name").value.trim(),
+      category: document.getElementById("item-category").value,
+      location: document.getElementById("item-location").value,
+      description: document.getElementById("item-desc").value.trim()
+    };
 
-        const { error } = await supabaseClient.from("items").insert([payload]);
+    const { error } = await supabaseClient.from("items").insert([newItem]);
 
-        if (error) {
-            alert("Error saving report: " + error.message);
-            return;
-        }
+    if (error) {
+      alert("Supabase error: " + error.message);
+      return;
+    }
 
-        window.location.href = "browse.html";
-    });
+    alert("Report submitted to Supabase!");
+    window.location.href = "browse.html";
+  });
 }
 
-// Browse Page: Fetch & Filter Items
+/* ---------- 3. Load & Filter Live Items (browse.html) ---------- */
 const itemsGrid = document.getElementById("items-grid");
 if (itemsGrid) {
-    const nameInput = document.getElementById("filter-name");
-    const categorySelect = document.getElementById("filter-category");
-    const locationSelect = document.getElementById("filter-location");
-    const statusSelect = document.getElementById("filter-status");
-    const clearBtn = document.getElementById("clear-filters");
-    const countText = document.getElementById("items-count");
+  const nameInput = document.getElementById("filter-name");
+  const categorySelect = document.getElementById("filter-category");
+  const locationSelect = document.getElementById("filter-location");
+  const statusSelect = document.getElementById("filter-status");
+  const clearBtn = document.getElementById("clear-filters");
+  const countText = document.getElementById("items-count");
 
-    // Seed initial query from Home search bar (?q=...)
-    const initialQ = new URLSearchParams(window.location.search).get("q") || "";
-    if (initialQ && nameInput) {
-        nameInput.value = initialQ;
-    }
+  const initialQ = new URLSearchParams(window.location.search).get("q") || "";
+  if (initialQ && nameInput) nameInput.value = initialQ;
 
-    let allItems = [];
+  let allItems = [];
 
-    function renderFiltered() {
-        const q = (nameInput?.value || "").trim().toLowerCase();
-        const cat = categorySelect?.value || "";
-        const loc = locationSelect?.value || "";
-        const status = statusSelect?.value || "all";
+  function renderItems() {
+    const q = (nameInput?.value || "").trim().toLowerCase();
+    const cat = categorySelect?.value || "";
+    const loc = locationSelect?.value || "";
+    const status = statusSelect?.value || "all";
 
-        const filtered = allItems.filter((item) => {
-            const matchText =
-                !q ||
-                (item.name || "").toLowerCase().includes(q) ||
-                (item.description || "").toLowerCase().includes(q);
-            const matchCat = !cat || item.category === cat;
-            const matchLoc = !loc || item.location === loc;
-            const matchStatus = status === "all" || item.type === status;
-            return matchText && matchCat && matchLoc && matchStatus;
-        });
-
-        if (countText) {
-            countText.textContent = `Showing ${filtered.length} of ${allItems.length} items`;
-        }
-
-        if (filtered.length === 0) {
-            itemsGrid.innerHTML = `<div class="empty-box">No items have been reported yet.</div>`;
-            return;
-        }
-
-        itemsGrid.innerHTML = filtered
-            .map(
-                (item) => `
-            <article class="item-card">
-                <span class="badge ${item.type === "found" ? "found" : "lost"}">${item.type || "lost"}</span>
-                <h3 style="margin: 0 0 6px;">${item.name}</h3>
-                <p style="margin: 0 0 8px; font-size: 0.85rem; color: #475569;">
-                    <strong>${item.category || "Other"}</strong> • ${item.location || "Campus"}
-                </p>
-                <p style="margin: 0 0 14px; font-size: 0.92rem;">${item.description || ""}</p>
-                <button type="button" class="btn-dark" onclick="alert('Claim inquiry noted for: ${String(item.name).replace(/'/g, "")}')">Claim / Contact</button>
-            </article>
-        `
-            )
-            .join("");
-    }
-
-    async function fetchItems() {
-        itemsGrid.innerHTML = `<div class="empty-box">Loading items...</div>`;
-        const { data, error } = await supabaseClient
-            .from("items")
-            .select("*")
-            .order("created_at", { ascending: false });
-
-        if (error) {
-            itemsGrid.innerHTML = `<div class="empty-box">Error loading items: ${error.message}</div>`;
-            return;
-        }
-
-        allItems = data || [];
-        renderFiltered();
-    }
-
-    [nameInput, categorySelect, locationSelect, statusSelect].forEach((el) => {
-        el?.addEventListener("input", renderFiltered);
-        el?.addEventListener("change", renderFiltered);
+    const filtered = allItems.filter((item) => {
+      const matchText =
+        !q ||
+        (item.name || "").toLowerCase().includes(q) ||
+        (item.description || "").toLowerCase().includes(q);
+      const matchCat = !cat || item.category === cat;
+      const matchLoc = !loc || item.location === loc;
+      const matchStatus = status === "all" || item.type === status;
+      return matchText && matchCat && matchLoc && matchStatus;
     });
 
-    clearBtn?.addEventListener("click", () => {
-        if (nameInput) nameInput.value = "";
-        if (categorySelect) categorySelect.value = "";
-        if (locationSelect) locationSelect.value = "";
-        if (statusSelect) statusSelect.value = "all";
-        renderFiltered();
-    });
+    if (countText) {
+      countText.textContent = `Showing ${filtered.length} of ${allItems.length} items`;
+    }
 
-    fetchItems();
+    if (filtered.length === 0) {
+      itemsGrid.innerHTML = `<div class="empty-box">No items match your search yet.</div>`;
+      return;
+    }
+
+    itemsGrid.innerHTML = filtered
+      .map(
+        (item) => `
+        <article class="item-card">
+          <span class="badge ${item.type === "found" ? "found" : "lost"}">${esc(item.type)}</span>
+          <h3 style="margin: 0 0 6px;">${esc(item.name)}</h3>
+          <p style="margin: 0 0 8px; font-size: 0.85rem; color: #475569;">
+            <strong>${esc(item.category)}</strong> • ${esc(item.location)}
+          </p>
+          <p style="margin: 0 0 14px; font-size: 0.92rem;">${esc(item.description)}</p>
+          <button type="button" class="btn-dark" onclick="claimItem('${esc(item.name)}')">
+            ${item.type === "found" ? "This is mine" : "I found this"}
+          </button>
+        </article>`
+      )
+      .join("");
+  }
+
+  window.claimItem = (itemName) => {
+    const user = localStorage.getItem("foundit_user");
+    if (!user) {
+      alert("Please log in first to claim or report a match.");
+      window.location.href = "login.html";
+      return;
+    }
+    const note = prompt(`Send a verification message to the reporter of "${itemName}":`);
+    if (note && note.trim()) {
+      alert(`Claim request sent from ${user}!`);
+    }
+  };
+
+  async function loadFromSupabase() {
+    itemsGrid.innerHTML = `<div class="empty-box">Loading items...</div>`;
+
+    const { data, error } = await supabaseClient
+      .from("items")
+      .select("*")
+      .order("created_at", { ascending: false });
+
+    if (error) {
+      itemsGrid.innerHTML = `<div class="empty-box">Error loading items: ${esc(error.message)}</div>`;
+      return;
+    }
+
+    allItems = data || [];
+    renderItems();
+  }
+
+  [nameInput, categorySelect, locationSelect, statusSelect].forEach((el) => {
+    el?.addEventListener("input", renderItems);
+    el?.addEventListener("change", renderItems);
+  });
+
+  clearBtn?.addEventListener("click", () => {
+    if (nameInput) nameInput.value = "";
+    if (categorySelect) categorySelect.value = "";
+    if (locationSelect) locationSelect.value = "";
+    if (statusSelect) statusSelect.value = "all";
+    renderItems();
+  });
+
+  loadFromSupabase();
 }
