@@ -4,43 +4,94 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>FoundIt - Avantika University</title>
+    <title>FoundIt — Avantika University</title>
     <link rel="stylesheet" href="style.css">
 </head>
 
 <body>
-
-    <!-- Header Navigation -->
     <header>
         <a href="index.html" class="logo-brand">
-            <img src="AvantikaLogo.png" alt="Avantika University Logo">
-            
+            <img src="logo.png" alt="Avantika University Logo">
+            <span>FoundIt</span>
         </a>
         <nav>
-            <a href="index.html">Home</a>
+            <a href="index.html" class="active">Home</a>
             <a href="browse.html">Browse Items</a>
-            <a href="report.html">Report Item</a>
-            <a href="login.html">Sign In</a>
+            <a href="#how-it-works">How It Works</a>
+            <a href="login.html">Login</a>
+            <a href="login.html?tab=signup" class="btn-signup">Sign Up</a>
         </nav>
     </header>
 
-    <!-- Centered Hero Banner Section -->
     <section class="hero">
-        <div class="hero-content">
-            <h1>Lost it. Found it. Let's reunite it.</h1>
-            <p>A secure central platform to report misplaced property, search active campus logs, and safely claim lost
-                belongings across lecture halls, labs, and campus grounds.</p>
+        <h1>Lost something on campus? Let's help you find it.</h1>
+        <p>FoundIt helps students and staff report lost belongings, post items they have found, and arrange their
+            return.</p>
 
-            <!-- Centered Search Box -->
-            <div class="search-box">
-                <form>
-                    <input type="text" placeholder="Search wallet, keys, phone, calculator..." required>
-                    <button type="submit">Search Items</button>
-                </form>
-            </div>
+        <form class="hero-search" action="browse.html" method="GET">
+            <input type="text" name="q" placeholder="Item name or keyword, for example wallet or keys">
+            <button type="submit" class="btn-primary">Search</button>
+        </form>
+
+        <div class="hero-hint">You can filter by category, location and status on the Browse Items page.</div>
+
+        <div class="hero-actions">
+            <a href="report.html?type=lost" class="btn-primary">Report Lost Item</a>
+            <a href="report.html?type=found" class="btn-dark">Report Found Item</a>
         </div>
     </section>
 
+    <main id="how-it-works" class="container">
+        <h2 class="section-title">How It Works</h2>
+        <p class="section-sub">A simple three-step process for reporting, browsing, and claiming items.</p>
+
+        <div class="steps-grid">
+            <div class="step-card">
+                <div>📝</div>
+                <div class="step-label">STEP 1</div>
+                <h3>Report an item</h3>
+                <p>Add the item name, category, place and date so others can recognise it quickly.</p>
+            </div>
+            <div class="step-card">
+                <div>🔍</div>
+                <div class="step-label">STEP 2</div>
+                <h3>Browse reported items</h3>
+                <p>Search by name, or filter by category, location and status to find a likely match.</p>
+            </div>
+            <div class="step-card">
+                <div>🛡️</div>
+                <div class="step-label">STEP 3</div>
+                <h3>Verify ownership and arrange return</h3>
+                <p>Send a claim describing the item. Handover happens once ownership is verified.</p>
+            </div>
+        </div>
+    </main>
+
+    <footer>
+        <div class="footer-grid">
+            <div>
+                <h4>About FoundIt</h4>
+                <p>FoundIt is a lost and found portal for students and staff. Prototype build for Avantika University.
+                </p>
+            </div>
+            <div>
+                <h4>Contact</h4>
+                <p>[Lost &amp; Found office location]</p>
+                <p>[Contact email]</p>
+                <p>[Office hours]</p>
+            </div>
+            <div>
+                <h4>Legal</h4>
+                <a href="#">Privacy Policy</a>
+                <a href="#">Terms of Use</a>
+            </div>
+            <div>
+                <h4>University information</h4>
+                <p>Avantika University</p>
+                <p>[Department or student services office]</p>
+            </div>
+        </div>
+    </footer>
 </body>
 
 </html>

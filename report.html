@@ -4,59 +4,78 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>FoundIt - Report Property</title>
+    <title>Report Item — FoundIt</title>
     <link rel="stylesheet" href="style.css">
 </head>
 
 <body>
-
     <header>
         <a href="index.html" class="logo-brand">
             <img src="logo.png" alt="Avantika University Logo">
-            <h2>FoundIt</h2>
+            <span>FoundIt</span>
         </a>
         <nav>
             <a href="index.html">Home</a>
             <a href="browse.html">Browse Items</a>
-            <a href="report.html">Report Item</a>
-            <a href="login.html">Sign In</a>
+            <a href="index.html#how-it-works">How It Works</a>
+            <a href="login.html">Login</a>
+            <a href="login.html?tab=signup" class="btn-signup">Sign Up</a>
         </nav>
     </header>
 
-    <div class="form-card" style="max-width: 600px;">
-        <h2>Register Property Record</h2>
-        <p><small>Submit details for a lost or discovered item on campus grounds.</small></p>
+    <div class="auth-wrapper">
+        <div class="auth-card">
+            <h2 style="margin: 0 0 6px;">Report an Item</h2>
+            <p class="section-sub" style="margin-bottom: 18px;">Submit a lost or found entry to the registry.</p>
 
-        <form id="report-form">
-            <label><strong>Report Type</strong></label>
-            <select id="report-type" required>
-                <option value="lost">I lost an item</option>
-                <option value="found">I found and turned in an item</option>
-            </select>
+            <form id="report-form" class="form-stack">
+                <div class="field-group">
+                    <label for="report-type">Status</label>
+                    <select id="report-type" required>
+                        <option value="lost">Lost</option>
+                        <option value="found">Found</option>
+                    </select>
+                </div>
 
-            <label><strong>Item Name / Title</strong></label>
-            <input type="text" id="item-name" placeholder="e.g. Casio Scientific Calculator" required>
+                <div class="field-group">
+                    <label for="item-name">Item name</label>
+                    <input type="text" id="item-name" placeholder="e.g. Black leather wallet" required>
+                </div>
 
-            <label><strong>Category</strong></label>
-            <select id="item-category" required>
-                <option value="Electronics & Gadgets">Electronics & Gadgets</option>
-                <option value="Books & Stationery">Books & Stationery</option>
-                <option value="Personal Belongings">ID Cards & Personal Belongings</option>
-                <option value="Clothing & Accessories">Clothing & Accessories</option>
-            </select>
+                <div class="field-group">
+                    <label for="item-category">Category</label>
+                    <select id="item-category" required>
+                        <option value="Electronics">Electronics</option>
+                        <option value="Wallets & Bags">Wallets &amp; Bags</option>
+                        <option value="ID & Keys">ID &amp; Keys</option>
+                        <option value="Books & Notes">Books &amp; Notes</option>
+                        <option value="Other">Other</option>
+                    </select>
+                </div>
 
-            <label><strong>Campus Location Last Seen / Found</strong></label>
-            <input type="text" id="item-location" placeholder="e.g. Design Studio 3 or Central Library 2nd Floor"
-                required>
+                <div class="field-group">
+                    <label for="item-location">Location</label>
+                    <select id="item-location" required>
+                        <option value="Main Building">Main Building</option>
+                        <option value="Central Library">Central Library</option>
+                        <option value="Design Studio">Design Studio</option>
+                        <option value="Cafeteria">Cafeteria</option>
+                        <option value="Hostel / Grounds">Hostel / Grounds</option>
+                    </select>
+                </div>
 
-            <label><strong>Detailed Description</strong></label>
-            <textarea id="item-desc" rows="4"
-                placeholder="Mention color, brand, stickers, or unique identifying marks..." required></textarea>
+                <div class="field-group">
+                    <label for="item-desc">Description</label>
+                    <textarea id="item-desc" rows="3" placeholder="Color, brand, marks, or where you left/found it..."
+                        required></textarea>
+                </div>
 
-            <button type="submit" style="width: 100%;">Submit Official Report</button>
-        </form>
+                <button type="submit" class="btn-primary" style="width: 100%;">Submit Report</button>
+            </form>
+        </div>
     </div>
 
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="app.js"></script>
 </body>
 

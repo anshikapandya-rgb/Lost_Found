@@ -4,35 +4,97 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>FoundIt - Browse Items</title>
+    <title>Browse Items — FoundIt</title>
     <link rel="stylesheet" href="style.css">
 </head>
 
 <body>
-
     <header>
         <a href="index.html" class="logo-brand">
             <img src="logo.png" alt="Avantika University Logo">
-            <h2>FoundIt</h2>
+            <span>FoundIt</span>
         </a>
         <nav>
             <a href="index.html">Home</a>
-            <a href="browse.html">Browse Items</a>
-            <a href="report.html">Report Item</a>
-            <a href="login.html">Sign In</a>
+            <a href="browse.html" class="active">Browse Items</a>
+            <a href="index.html#how-it-works">How It Works</a>
+            <a href="login.html">Login</a>
+            <a href="login.html?tab=signup" class="btn-signup">Sign Up</a>
         </nav>
     </header>
 
     <main class="container">
-        <div class="browse-header">
-            <h2>Campus Property Registry</h2>
-            <p>Live feed of reported lost and discovered items across Avantika University.</p>
+        <h2 class="section-title">Browse Items</h2>
+        <p id="items-count" class="section-sub">Loading items...</p>
+
+        <div class="filter-bar">
+            <div class="field-group">
+                <label for="filter-name">Item name</label>
+                <input type="text" id="filter-name" placeholder="e.g. wallet">
+            </div>
+            <div class="field-group">
+                <label for="filter-category">Category</label>
+                <select id="filter-category">
+                    <option value="">All categories</option>
+                    <option value="Electronics">Electronics</option>
+                    <option value="Wallets & Bags">Wallets &amp; Bags</option>
+                    <option value="ID & Keys">ID &amp; Keys</option>
+                    <option value="Books & Notes">Books &amp; Notes</option>
+                    <option value="Other">Other</option>
+                </select>
+            </div>
+            <div class="field-group">
+                <label for="filter-location">Location</label>
+                <select id="filter-location">
+                    <option value="">All locations</option>
+                    <option value="Main Building">Main Building</option>
+                    <option value="Central Library">Central Library</option>
+                    <option value="Design Studio">Design Studio</option>
+                    <option value="Cafeteria">Cafeteria</option>
+                    <option value="Hostel / Grounds">Hostel / Grounds</option>
+                </select>
+            </div>
+            <div class="field-group">
+                <label for="filter-status">Status</label>
+                <select id="filter-status">
+                    <option value="all">Lost and found</option>
+                    <option value="lost">Lost only</option>
+                    <option value="found">Found only</option>
+                </select>
+            </div>
+            <button type="button" id="clear-filters" class="btn-clear">Clear</button>
         </div>
 
-        <!-- JavaScript will inject item cards right here -->
         <div id="items-grid" class="items-grid"></div>
     </main>
 
+    <footer>
+        <div class="footer-grid">
+            <div>
+                <h4>About FoundIt</h4>
+                <p>FoundIt is a lost and found portal for students and staff. Prototype build for Avantika University.
+                </p>
+            </div>
+            <div>
+                <h4>Contact</h4>
+                <p>[Lost &amp; Found office location]</p>
+                <p>[Contact email]</p>
+                <p>[Office hours]</p>
+            </div>
+            <div>
+                <h4>Legal</h4>
+                <a href="#">Privacy Policy</a>
+                <a href="#">Terms of Use</a>
+            </div>
+            <div>
+                <h4>University information</h4>
+                <p>Avantika University</p>
+                <p>[Department or student services office]</p>
+            </div>
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="app.js"></script>
 </body>
 

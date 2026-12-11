@@ -4,111 +4,92 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>FoundIt - Sign In / Register</title>
+    <title>Login / Sign Up — FoundIt</title>
     <link rel="stylesheet" href="style.css">
 </head>
 
 <body>
-
-    <!-- Consistent Header Navigation -->
     <header>
         <a href="index.html" class="logo-brand">
             <img src="logo.png" alt="Avantika University Logo">
-            <h2>FoundIt</h2>
+            <span>FoundIt</span>
         </a>
         <nav>
             <a href="index.html">Home</a>
             <a href="browse.html">Browse Items</a>
-            <a href="report.html">Report Item</a>
-            <a href="login.html">Sign In</a>
+            <a href="index.html#how-it-works">How It Works</a>
+            <a href="login.html" id="nav-login" class="active">Login</a>
+            <a href="login.html?tab=signup" id="nav-signup" class="btn-signup">Sign Up</a>
         </nav>
     </header>
 
-    <!-- Login Card -->
-    <div class="form-card" id="login-box">
-        <h2>Campus Member Access</h2>
-        <p><small>Secure authentication for Avantika University students & faculty.</small></p>
+    <div class="auth-wrapper">
+        <div class="auth-card">
+            <div class="auth-tabs">
+                <button type="button" id="tab-login" class="tab-btn active">Login</button>
+                <button type="button" id="tab-signup" class="tab-btn">Sign Up</button>
+            </div>
 
-        <form id="login-form">
-            <label><strong>University Email Address</strong></label>
-            <input type="email" id="login-email" placeholder="student@avantika.edu.in" required>
+            <div class="auth-notice">
+                Prototype accounts run client-side for quick testing; connect Supabase Auth when ready for real user
+                sessions.
+            </div>
 
-            <label><strong>Password</strong></label>
-            <input type="password" id="login-password" placeholder="••••••••" required>
+            <form id="auth-form" class="form-stack">
+                <div id="name-field" class="field-group" style="display: none;">
+                    <label for="auth-name">Full name</label>
+                    <input type="text" id="auth-name" placeholder="Student or staff name">
+                </div>
 
-            <button type="submit" style="width: 100%;">Authenticate to FoundIt</button>
-        </form>
+                <div class="field-group">
+                    <label for="auth-email">College email</label>
+                    <input type="email" id="auth-email" placeholder="name@avantika.edu.in" required>
+                </div>
 
-        <hr style="margin: 25px 0; border: 0; border-top: 1px solid #e2e8f0;">
+                <div class="field-group">
+                    <label for="auth-password">Password</label>
+                    <input type="password" id="auth-password" placeholder="••••••••" required>
+                </div>
 
-        <p style="text-align: center; font-size: 0.9rem;">
-            New to campus registry? <a href="#" id="show-register" style="color: #1b4332; font-weight: bold;">Create an
-                account</a>
-        </p>
-    </div>
-
-    <!-- Hidden Registration Card (Shows when user clicks "Create an account") -->
-    <div class="form-card" id="register-box" style="display: none;">
-        <h2>Register Campus Account</h2>
-        <p><small>Create a verified profile to track your lost & found reports.</small></p>
-
-        <form id="register-form">
-            <label><strong>Full Name</strong></label>
-            <input type="text" id="reg-name" placeholder="e.g. Aarav Sharma" required>
-
-            <label><strong>University Email Address</strong></label>
-            <input type="email" id="reg-email" placeholder="student@avantika.edu.in" required>
-
-            <label><strong>Enrollment / Employee ID</strong></label>
-            <input type="text" id="reg-id" placeholder="e.g. AU2024001" required>
-
-            <button type="submit" style="width: 100%;">Complete Registration</button>
-        </form>
-
-        <hr style="margin: 25px 0; border: 0; border-top: 1px solid #e2e8f0;">
-
-        <p style="text-align: center; font-size: 0.9rem;">
-            Already have an account? <a href="#" id="show-login" style="color: #1b4332; font-weight: bold;">Sign In</a>
-        </p>
+                <button type="submit" id="auth-submit" class="btn-primary" style="width: 100%;">Login</button>
+            </form>
+        </div>
     </div>
 
     <script>
-        // Toggle between Sign In and Register forms
-        const loginBox = document.getElementById("login-box");
-        const registerBox = document.getElementById("register-box");
+        const tabLogin = document.getElementById("tab-login");
+        const tabSignup = document.getElementById("tab-signup");
+        const nameField = document.getElementById("name-field");
+        const authSubmit = document.getElementById("auth-submit");
+        const authForm = document.getElementById("auth-form");
 
-        document.getElementById("show-register").addEventListener("click", (e) => {
-            e.preventDefault();
-            loginBox.style.display = "none";
-            registerBox.style.display = "block";
-        });
+        let mode = "login";
 
-        document.getElementById("show-login").addEventListener("click", (e) => {
-            e.preventDefault();
-            registerBox.style.display = "none";
-            loginBox.style.display = "block";
-        });
+        function setMode(newMode) {
+            mode = newMode;
+            const isSignup = mode === "signup";
+            tabLogin.classList.toggle("active", !isSignup);
+            tabSignup.classList.toggle("active", isSignup);
+            nameField.style.display = isSignup ? "block" : "none";
+            authSubmit.textContent = isSignup ? "Sign Up" : "Login";
+        }
 
-        // Simulate real user login
-        document.getElementById("login-form").addEventListener("submit", (e) => {
+        const params = new URLSearchParams(window.location.search);
+        if (params.get("tab") === "signup") {
+            setMode("signup");
+        }
+
+        tabLogin.addEventListener("click", () => setMode("login"));
+        tabSignup.addEventListener("click", () => setMode("signup"));
+
+        authForm.addEventListener("submit", (e) => {
             e.preventDefault();
-            const email = document.getElementById("login-email").value;
+            const email = document.getElementById("auth-email").value.trim();
             localStorage.setItem("foundit_user", email);
-            alert("Welcome back, " + email + "! You are now signed in.");
-            window.location.href = "browse.html";
-        });
-
-        // Simulate new user registration
-        document.getElementById("register-form").addEventListener("submit", (e) => {
-            e.preventDefault();
-            const name = document.getElementById("reg-name").value;
-            const email = document.getElementById("reg-email").value;
-            localStorage.setItem("foundit_user", email);
-            alert("Account created for " + name + "! Redirecting to registry...");
+            alert(mode === "signup" ? "Account registered for " + email : "Signed in as " + email);
             window.location.href = "browse.html";
         });
     </script>
-
 </body>
 
 </html>
