@@ -1,5 +1,5 @@
-const SUPABASE_URL = "PASTE_YOUR_SUPABASE_PROJECT_URL";
-const SUPABASE_ANON_KEY = "PASTE_YOUR_SUPABASE_ANON_KEY";
+const SUPABASE_URL = "https://wugtvsorjxlowqexclki.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_w_nFDLMOZJT_rxGZrVUGmQ_grawt7g1";
 
 const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
@@ -43,7 +43,7 @@ if (reportForm) {
       return;
     }
 
-    alert("Report submitted to Supabase!");
+    //alert("Report submitted to Supabase!");
     window.location.href = "browse.html";
   });
 }
@@ -107,8 +107,8 @@ if (itemsGrid) {
       .join("");
   }
 
-  window.claimItem = (itemName) => {
-    const user = localStorage.getItem("foundit_user");
+  window.claimItem = async (itemName) => {
+    const { data: { user } } = await supabaseClient.auth.getUser();
     if (!user) {
       alert("Please log in first to claim or report a match.");
       window.location.href = "login.html";
@@ -116,7 +116,7 @@ if (itemsGrid) {
     }
     const note = prompt(`Send a verification message to the reporter of "${itemName}":`);
     if (note && note.trim()) {
-      alert(`Claim request sent from ${user}!`);
+      alert(`Claim request sent from ${user.email}!`);
     }
   };
 
@@ -152,3 +152,105 @@ if (itemsGrid) {
 
   loadFromSupabase();
 }
+/* ---------- 4. Real Supabase Login & Sign Up (login.html) ---------- */
+const authForm = document.getElementById("auth-form");
+if (authForm) {
+  const tabLogin = document.getElementById("tab-login");
+  const tabSignup = document.getElementById("tab-signup");
+  const nameField = document.getElementById("name-field");
+  const authSubmit = document.getElementById("auth-submit");
+
+  let mode = "login";
+
+  function setMode(newMode) {
+    mode = newMode;
+    const isSignup = mode === "signup";
+    tabLogin.classList.toggle("active", !isSignup);
+    tabSignup.classList.toggle("active", isSignup);
+    nameField.style.display = isSignup ? "block" : "none";
+    authSubmit.textContent = isSignup ? "Sign Up" : "Login";
+  }
+
+  if (new URLSearchParams(window.location.search).get("tab") === "signup") {
+    setMode("signup");
+  }
+
+  tabLogin.addEventListener("click", () => setMode("login"));
+  tabSignup.addEventListener("click", () => setMode("signup"));
+
+  authForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+
+    const email = document.getElementById("auth-email").value.trim();
+    const password = document.getElementById("auth-password").value;
+    const fullName = document.getElementById("auth-name").value.trim();
+    if (!email.endsWith("@avantika.edu.in")) {
+      alert("Only official @avantika.edu.in email addresses are allowed.");
+      return;
+    }
+    if (mode === "signup") {
+      // Creates a brand-new user in Supabase Auth
+      const { error } = await supabaseClient.auth.signUp({
+        email,
+        password,
+        options: {
+          data: { full_name: fullName }
+        }
+      });
+
+      if (error) {
+        alert("Sign up failed: " + error.message);
+        return;
+      }
+
+      alert("Account created! Welcome, " + (fullName || email));
+      window.location.href = "browse.html";
+    } else {
+      // Checks email + password against real Supabase users
+      const { error } = await supabaseClient.auth.signInWithPassword({
+        email,
+        password
+      });
+
+      if (error) {
+        alert("Login failed: " + error.message);
+        return;
+      }
+
+      alert("Logged in as " + email);
+      window.location.href = "browse.html";
+    }
+  });
+}
+/* ---------- 5. Show Logged-In Profile in Navbar Across All Pages ---------- */
+async function syncNavbarAuth() {
+  const { data: { user } } = await supabaseClient.auth.getUser();
+  const nav = document.querySelector("header nav");
+  if (!nav) return;
+
+  const loginLink = nav.querySelector('a[href="login.html"]');
+  const signupLink = nav.querySelector('a[href="login.html?tab=signup"]');
+
+  if (user) {
+    const displayName = user.user_metadata?.full_name || user.email.split("@")[0];
+
+    if (loginLink) {
+      loginLink.textContent = `👤 ${displayName}`;
+      loginLink.href = "#";
+      loginLink.title = user.email;
+      loginLink.classList.add("active");
+    }
+
+    if (signupLink) {
+      signupLink.textContent = "Log out";
+      signupLink.href = "#";
+      signupLink.addEventListener("click", async (e) => {
+        e.preventDefault();
+        await supabaseClient.auth.signOut();
+        window.location.href = "index.html";
+      });
+    }
+  }
+}
+
+syncNavbarAuth();
