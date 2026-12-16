@@ -22,28 +22,46 @@ if (typeSelect) {
   }
 }
 
-/* ---------- 2. Submit Report to Supabase (report.html) ---------- */
+/* ---------- 2. Guard & Submit Report to Supabase (report.html) ---------- */
 const reportForm = document.getElementById("report-form");
 if (reportForm) {
+  // Redirect immediately if visitor is not signed in
+  (async () => {
+    const { data: { user } } = await supabaseClient.auth.getUser();
+    if (!user) {
+      alert("Please log in with your @avantika.edu.in account to report an item.");
+      window.location.href = "login.html";
+    }
+  })();
+
   reportForm.addEventListener("submit", async (e) => {
     e.preventDefault();
+
+    const { data: { user } } = await supabaseClient.auth.getUser();
+    if (!user) {
+      alert("Your session expired. Please log in again.");
+      window.location.href = "login.html";
+      return;
+    }
 
     const newItem = {
       type: document.getElementById("report-type").value,
       name: document.getElementById("item-name").value.trim(),
       category: document.getElementById("item-category").value,
       location: document.getElementById("item-location").value,
-      description: document.getElementById("item-desc").value.trim()
+      description: document.getElementById("item-desc").value.trim(),
+      user_id: user.id,
+      reporter_email: user.email
     };
 
     const { error } = await supabaseClient.from("items").insert([newItem]);
 
     if (error) {
-      alert("Supabase error: " + error.message);
+      alert("Could not submit report: " + error.message);
       return;
     }
 
-    //alert("Report submitted to Supabase!");
+    alert("Report submitted!");
     window.location.href = "browse.html";
   });
 }
@@ -89,7 +107,7 @@ if (itemsGrid) {
       return;
     }
 
-    itemsGrid.innerHTML = filtered
+   itemsGrid.innerHTML = filtered
       .map(
         (item) => `
         <article class="item-card">
@@ -99,7 +117,7 @@ if (itemsGrid) {
             <strong>${esc(item.category)}</strong> • ${esc(item.location)}
           </p>
           <p style="margin: 0 0 14px; font-size: 0.92rem;">${esc(item.description)}</p>
-          <button type="button" class="btn-dark" onclick="claimItem('${esc(item.name)}')">
+          <button type="button" class="btn-dark" onclick="claimItem(${item.id}, '${esc(item.user_id || "")}', '${esc(item.name)}')">
             ${item.type === "found" ? "This is mine" : "I found this"}
           </button>
         </article>`
@@ -107,17 +125,43 @@ if (itemsGrid) {
       .join("");
   }
 
-  window.claimItem = async (itemName) => {
+  window.claimItem = async (itemId, ownerId, itemName) => {
     const { data: { user } } = await supabaseClient.auth.getUser();
     if (!user) {
       alert("Please log in first to claim or report a match.");
       window.location.href = "login.html";
       return;
     }
-    const note = prompt(`Send a verification message to the reporter of "${itemName}":`);
-    if (note && note.trim()) {
-      alert(`Claim request sent from ${user.email}!`);
+    if (!ownerId) {
+  alert("This older test item has no registered owner. Please test on a newly reported item.");
+  return;
+}
+
+    if (ownerId && user.id === ownerId) {
+      alert("You cannot send a claim request on your own post.");
+      return;
     }
+
+    const note = prompt(`Send a verification message to the reporter of "${itemName}" (include unique details):`);
+    if (!note || !note.trim()) return;
+
+    const { error } = await supabaseClient.from("claims").insert([{
+      item_id: itemId,
+      item_name: itemName,
+      owner_id: ownerId,
+      claimer_id: user.id,
+      claimer_email: user.email,
+      claimer_name: user.user_metadata?.full_name || user.email.split("@")[0],
+      message: note.trim(),
+      status: "Pending"
+    }]);
+
+    if (error) {
+      alert("Could not send claim: " + error.message);
+      return;
+    }
+
+    alert("Claim request sent! The reporter will review it.");
   };
 
   async function loadFromSupabase() {
@@ -222,7 +266,7 @@ if (authForm) {
     }
   });
 }
-/* ---------- 5. Show Logged-In Profile in Navbar Across All Pages ---------- */
+/* ---------- 5. Navbar Profile Badge + Unseen Claim Counter ---------- */
 async function syncNavbarAuth() {
   const { data: { user } } = await supabaseClient.auth.getUser();
   const nav = document.querySelector("header nav");
@@ -233,12 +277,26 @@ async function syncNavbarAuth() {
 
   if (user) {
     const displayName = user.user_metadata?.full_name || user.email.split("@")[0];
+    const lastSeenKey = `foundit_seen_claim_${user.id}`;
+    const lastSeenId = Number(localStorage.getItem(lastSeenKey) || 0);
+
+    // Fetch pending claims on this user's items to count only unseen ones
+    const { data: pendingClaims } = await supabaseClient
+      .from("claims")
+      .select("id")
+      .eq("owner_id", user.id)
+      .eq("status", "Pending");
+
+    const unseenCount = (pendingClaims || []).filter((c) => Number(c.id) > lastSeenId).length;
+    const badge = unseenCount > 0 ? ` (${unseenCount} new)` : "";
 
     if (loginLink) {
-      loginLink.textContent = `👤 ${displayName}`;
-      loginLink.href = "#";
-      loginLink.title = user.email;
-      loginLink.classList.add("active");
+      loginLink.textContent = `👤 ${displayName}${badge}`;
+      loginLink.href = "profile.html";
+      loginLink.title = "View your profile & claim requests";
+      if (window.location.pathname.endsWith("profile.html")) {
+        loginLink.classList.add("active");
+      }
     }
 
     if (signupLink) {
@@ -254,3 +312,126 @@ async function syncNavbarAuth() {
 }
 
 syncNavbarAuth();
+
+/* ---------- 6. User Profile & Claim Management (profile.html) ---------- */
+const incomingClaimsGrid = document.getElementById("incoming-claims");
+if (incomingClaimsGrid) {
+  async function loadProfileDashboard() {
+    const { data: { user } } = await supabaseClient.auth.getUser();
+    if (!user) {
+      window.location.href = "login.html";
+      return;
+    }
+
+    document.getElementById("profile-name").textContent =
+      user.user_metadata?.full_name || user.email.split("@")[0];
+    document.getElementById("profile-email").textContent = user.email;
+
+    // A. Load incoming claims on items this user owns
+    const { data: incoming } = await supabaseClient
+      .from("claims")
+      .select("*")
+      .eq("owner_id", user.id)
+      .order("created_at", { ascending: false });
+
+    // Mark all currently loaded incoming claims as seen so "(X new)" clears
+    if (incoming && incoming.length > 0) {
+      const maxId = Math.max(...incoming.map((c) => Number(c.id) || 0));
+      const lastSeenKey = `foundit_seen_claim_${user.id}`;
+      const prevMax = Number(localStorage.getItem(lastSeenKey) || 0);
+      if (maxId > prevMax) {
+        localStorage.setItem(lastSeenKey, String(maxId));
+      }
+    }
+
+    // Refresh navbar badge immediately after marking seen
+    await syncNavbarAuth();
+
+    incomingClaimsGrid.innerHTML = !incoming || incoming.length === 0
+      ? `<p style="color:#64748b;">No claim requests received yet.</p>`
+      : incoming.map((c) => `
+        <div class="dash-card">
+          <span class="status-pill status-${esc(c.status)}">${esc(c.status)}</span>
+          <h3 style="margin:0 0 6px;">${esc(c.item_name)}</h3>
+          <p style="margin:0 0 6px; font-size:0.85rem; color:#475569;">
+            From: <strong>${esc(c.claimer_name || "Student")}</strong> (${esc(c.claimer_email)})
+          </p>
+          <p style="margin:0 0 10px; font-size:0.92rem; background:#f8fafc; padding:10px; border-radius:6px;">
+            "${esc(c.message)}"
+          </p>
+          ${c.status === "Pending" ? `
+            <div class="action-row">
+              <button class="btn-approve" onclick="updateClaimStatus(${c.id}, 'Approved')">Approve</button>
+              <button class="btn-reject" onclick="updateClaimStatus(${c.id}, 'Rejected')">Reject</button>
+            </div>
+          ` : ""}
+        </div>
+      `).join("");
+
+    // B. Load items posted by this user
+    const myItemsGrid = document.getElementById("my-items");
+    const { data: myItems } = await supabaseClient
+      .from("items")
+      .select("*")
+      .eq("user_id", user.id)
+      .order("created_at", { ascending: false });
+
+    myItemsGrid.innerHTML = !myItems || myItems.length === 0
+      ? `<p style="color:#64748b;">You haven't reported any items yet.</p>`
+      : myItems.map((item) => `
+        <div class="dash-card">
+          <span class="badge ${item.type === "found" ? "found" : "lost"}">${esc(item.type)}</span>
+          <h3 style="margin:6px 0;">${esc(item.name)}</h3>
+          <p style="margin:0 0 12px; font-size:0.85rem; color:#475569;">${esc(item.category)} • ${esc(item.location)}</p>
+          <button class="btn-reject" onclick="deleteMyItem(${item.id})">Delete Post</button>
+        </div>
+      `).join("");
+
+    // C. Load claims sent by this user
+    const sentClaimsGrid = document.getElementById("sent-claims");
+    const { data: sent } = await supabaseClient
+      .from("claims")
+      .select("*")
+      .eq("claimer_id", user.id)
+      .order("created_at", { ascending: false });
+
+    sentClaimsGrid.innerHTML = !sent || sent.length === 0
+      ? `<p style="color:#64748b;">You haven't sent any claim requests yet.</p>`
+      : sent.map((c) => `
+        <div class="dash-card">
+          <span class="status-pill status-${esc(c.status)}">${esc(c.status)}</span>
+          <h3 style="margin:0 0 6px;">${esc(c.item_name)}</h3>
+          <p style="margin:0; font-size:0.9rem; color:#475569;">Your note: "${esc(c.message)}"</p>
+        </div>
+      `).join("");
+  }
+
+  window.updateClaimStatus = async (claimId, newStatus) => {
+    const { error } = await supabaseClient
+      .from("claims")
+      .update({ status: newStatus })
+      .eq("id", claimId);
+
+    if (error) {
+      alert("Error updating claim: " + error.message);
+      return;
+    }
+    loadProfileDashboard();
+  };
+
+  window.deleteMyItem = async (itemId) => {
+    if (!confirm("Delete this item post permanently?")) return;
+    const { error } = await supabaseClient
+      .from("items")
+      .delete()
+      .eq("id", itemId);
+
+    if (error) {
+      alert("Error deleting item: " + error.message);
+      return;
+    }
+    loadProfileDashboard();
+  };
+
+  loadProfileDashboard();
+}
