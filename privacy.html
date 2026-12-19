@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Privacy Policy | FoundIt - Avantika University</title>
+    <link rel="stylesheet" href="style.css" />
+    <style>
+        .legal-wrap {
+            max-width: 820px;
+            margin: 40px auto;
+            padding: 32px;
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            line-height: 1.7;
+        }
+
+        .legal-wrap h1 {
+            margin-top: 0;
+            font-size: 1.8rem;
+        }
+
+        .legal-wrap h2 {
+            margin-top: 28px;
+            font-size: 1.2rem;
+        }
+
+        .legal-wrap .updated {
+            color: #64748b;
+            font-size: 0.9rem;
+            margin-bottom: 20px;
+        }
+
+        .legal-wrap ul {
+            padding-left: 20px;
+        }
+
+        .legal-wrap li {
+            margin-bottom: 8px;
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <div class="container nav-flex">
+            <a href="index.html" class="logo">FoundIt</a>
+            <nav>
+                <a href="browse.html">Browse Items</a>
+                <a href="report.html">Report Item</a>
+                <a href="login.html">Login</a>
+                <a href="login.html?tab=signup" class="btn-signup">Sign Up</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="legal-wrap">
+        <h1>Privacy Policy</h1>
+        <h3>FoundIt (Avantika University)</h3>
+        <p class="updated">Last updated: December 2026</p>
+        <p>FoundIt is a student-built Lost &amp; Found portal for the Avantika University community. We collect only the
+            minimum information needed to help students and staff report and recover lost items.</p>
+
+        <h2>1. What Information We Collect</h2>
+        <ul>
+            <li><strong>Account details:</strong> Your full name and official <code>@avantika.edu.in</code> email
+                address when you sign up.</li>
+            <li><strong>Item reports:</strong> Details you choose to submit about a lost or found item (item name,
+                category, campus location, description).</li>
+            <li><strong>Claim requests:</strong> Verification messages you send when claiming an item or reporting a
+                match.</li>
+        </ul>
+
+        <h2>2. How We Use Your Information</h2>
+        <ul>
+            <li>To verify that users belong to the Avantika University community.</li>
+            <li>To display lost and found item listings on the portal.</li>
+            <li>To allow item owners and claimers to verify ownership and coordinate item recovery.</li>
+        </ul>
+
+        <h2>3. Who Can See Your Data</h2>
+        <ul>
+            <li>Item details (name, category, location, description) are visible to visitors on the Browse page.</li>
+            <li>Your email address and claim messages are only visible to you and the other student involved in a
+                specific claim request.</li>
+            <li>We do <strong>not</strong> sell, rent, or share your data with third-party advertisers.</li>
+        </ul>
+
+        <h2>4. Data Storage &amp; Security</h2>
+        <p>Your account and portal data are stored securely using <strong>Supabase</strong> with Row-Level Security
+            (RLS) enabled. You can delete your own reported items at any time from your Profile page.</p>
+
+        <h2>5. Contact &amp; Data Removal</h2>
+        <p>If you want your account or data deleted, or have questions about this policy, contact the portal maintainer
+            at <code>StudentOffice@avantika.edu.in</code>.</p>
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="app.js"></script>
+</body>
+
+</html>
